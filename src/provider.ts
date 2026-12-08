@@ -340,6 +340,9 @@ export class KasraCloudChatProvider implements vscode.LanguageModelChatProvider,
 				toolCalling: supportsTools(m),
 				imageInput: supportsImages(m, cfg.visionModels),
 			},
+			// Proposed API field (not in stable typings): the icon shown on the chat model picker button once
+			// this model is selected. It must be a ThemeIcon, so the logo is contributed as an icon font.
+			statusIcon: new vscode.ThemeIcon('kasracloud-logo'),
 			// Proposed API field (not in stable typings): adds a "Thinking Effort" dropdown to the model picker.
 			...(tiers ? { configurationSchema: effortConfigurationSchema(tiers) } : {}),
 		} as vscode.LanguageModelChatInformation;

@@ -2,7 +2,7 @@
   "name": "kasracloud-copilot-provider",
   "displayName": "KasraCloud Provider for Copilot",
   "description": "Use KasraCloud (OpenAI-compatible) models in GitHub Copilot Chat.",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "publisher": "kasracloud",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -40,6 +40,15 @@
         }
       }
     ],
+    "icons": {
+      "kasracloud-logo": {
+        "description": "KasraCloud logo",
+        "default": {
+          "fontPath": "media/kasracloud-icons.woff",
+          "fontCharacter": "\\E001"
+        }
+      }
+    },
     "commands": [
       {
         "command": "kasracloud.manage",

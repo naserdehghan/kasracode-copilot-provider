@@ -5,3 +5,4 @@ node_modules/**
 tsconfig.json
 .gitignore
 media/icon.svg
+scripts/**
