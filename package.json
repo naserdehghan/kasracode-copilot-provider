@@ -1,0 +1,151 @@
+{
+  "name": "kasracloud-copilot-provider",
+  "displayName": "KasraCloud Provider for Copilot",
+  "description": "Use KasraCloud (OpenAI-compatible) models in GitHub Copilot Chat.",
+  "version": "0.2.2",
+  "publisher": "kasracloud",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.106.0"
+  },
+  "categories": [
+    "AI",
+    "Chat"
+  ],
+  "keywords": [
+    "copilot",
+    "openai",
+    "llm",
+    "kasracloud",
+    "byok"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "languageModelChatProviders": [
+      {
+        "vendor": "kasracloud",
+        "displayName": "KasraCloud",
+        "managementCommand": "kasracloud.manage",
+        "icon": {
+          "light": "media/kasracloud-light.svg",
+          "dark": "media/kasracloud-dark.svg"
+        }
+      }
+    ],
+    "commands": [
+      {
+        "command": "kasracloud.manage",
+        "title": "Manage KasraCloud Provider",
+        "category": "KasraCloud"
+      },
+      {
+        "command": "kasracloud.setApiKey",
+        "title": "Set API Key",
+        "category": "KasraCloud"
+      },
+      {
+        "command": "kasracloud.clearApiKey",
+        "title": "Clear API Key",
+        "category": "KasraCloud"
+      },
+      {
+        "command": "kasracloud.refreshModels",
+        "title": "Refresh Models",
+        "category": "KasraCloud"
+      },
+      {
+        "command": "kasracloud.setThinkingEffort",
+        "title": "Set Thinking Effort",
+        "category": "KasraCloud"
+      }
+    ],
+    "configuration": {
+      "title": "KasraCloud",
+      "properties": {
+        "kasracloud.baseUrl": {
+          "type": "string",
+          "default": "https://code.kasracloud.ir/v1",
+          "description": "Base URL of the OpenAI-compatible KasraCloud API."
+        },
+        "kasracloud.defaultContextLength": {
+          "type": "number",
+          "default": 128000,
+          "minimum": 1024,
+          "description": "Context window (tokens) assumed for models whose /models entry does not report one."
+        },
+        "kasracloud.defaultMaxOutputTokens": {
+          "type": "number",
+          "default": 16384,
+          "minimum": 256,
+          "description": "Maximum output tokens assumed for models whose /models entry does not report one."
+        },
+        "kasracloud.visionModels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Model IDs (or substrings) that accept image input, when the /models entry does not say so."
+        },
+        "kasracloud.apiMode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "chat",
+            "responses"
+          ],
+          "default": "auto",
+          "enumDescriptions": [
+            "Use the Responses API for models the /models list marks with api_format \"responses\", Chat Completions otherwise.",
+            "Always use /chat/completions.",
+            "Always use /responses."
+          ],
+          "description": "Which OpenAI-compatible endpoint to send chat requests to."
+        },
+        "kasracloud.showHiddenModels": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also list models the gateway marks with visibility \"hide\"."
+        },
+        "kasracloud.showThinking": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the model's reasoning (thinking) in Copilot Chat, and ask Responses API models for reasoning summaries."
+        },
+        "kasracloud.reasoningEffort": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "none",
+              "minimal",
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max",
+              "ultra"
+            ]
+          },
+          "markdownDescription": "Fallback thinking effort per model ID (use `\"*\"` for all models), used when the model picker doesn't offer a **Thinking Effort** option. Only applies to models whose `/models` entry lists `capabilities.effort_tiers`. Example: `{ \"codex/gpt-6.1-sol\": \"high\" }`."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package --no-dependencies --allow-missing-repository"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "~1.106.0",
+    "@vscode/vsce": "^3.0.0",
+    "typescript": "^5.6.0"
+  }
+}
