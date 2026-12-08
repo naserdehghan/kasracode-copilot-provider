@@ -4,3 +4,4 @@ node_modules/**
 **/*.map
 tsconfig.json
 .gitignore
+media/icon.svg

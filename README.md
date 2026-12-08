@@ -5,7 +5,7 @@ using the OpenAI-compatible API at `https://code.kasracloud.ir/v1`.
 
 ## Setup
 
-1. Install the extension (`code --install-extension kasracloud-copilot-provider-0.2.2.vsix`).
+1. Install the extension (`code --install-extension kasracloud-copilot-provider-0.2.3.vsix`).
 2. Open Copilot Chat → model picker → **Manage Models…** → **KasraCloud**, and enter your API key
    (or run **KasraCloud: Set API Key** from the Command Palette).
 3. Pick the models you want to show in the model picker.
