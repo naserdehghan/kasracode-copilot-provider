@@ -27,7 +27,9 @@ The key is stored in VS Code Secret Storage and sent as `Authorization: Bearer <
 Models whose `/models` entry lists `capabilities.effort_tiers` (e.g. `codex/gpt-6.1-sol`) get a
 **Thinking Effort** option in Copilot's model picker (Low, Medium, High, Extra High, Max, Ultra:
 whatever the model lists). Fixed-effort variants such as `codex/gpt-6.2-sol-high` don't get one,
-because the effort is already part of the model ID.
+because the effort is already part of the model ID. To declutter the picker, turn on
+`kasracloud.hideFixedEffortModels`: it hides a variant when its base model is listed and offers that
+effort.
 
 The choice is sent as `reasoning_effort` (Chat Completions) or `reasoning.effort` (Responses API).
 Default is `medium`. If your VS Code build's model picker doesn't show the option, use
@@ -44,6 +46,7 @@ The model's reasoning streams into Copilot Chat's collapsible *Thinking* section
 | `kasracloud.baseUrl` | `https://code.kasracloud.ir/v1` | API base URL |
 | `kasracloud.apiMode` | `auto` | `auto`, `chat` (always `/chat/completions`) or `responses` (always `/responses`) |
 | `kasracloud.showHiddenModels` | `false` | List models marked `visibility: "hide"` too |
+| `kasracloud.hideFixedEffortModels` | `false` | Hide fixed-effort variants (`…-high`) whose base model offers that effort in its Thinking Effort option |
 | `kasracloud.defaultContextLength` | `128000` | Used when a model reports no context length |
 | `kasracloud.defaultMaxOutputTokens` | `16384` | Used when a model reports no max output |
 | `kasracloud.visionModels` | `[]` | Extra model IDs/substrings to treat as image-capable |

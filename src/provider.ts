@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { convertMessages, convertTools, OpenAIModel, streamChatCompletion } from './openai';
 import { convertMessagesToResponses, convertToolsToResponses, streamResponses } from './responses';
-import { EFFORT_KEY, defaultEffort, effortConfigurationSchema, effortTiers } from './reasoning';
+import { EFFORT_KEY, defaultEffort, effortConfigurationSchema, effortTiers, withoutFixedEffortDuplicates } from './reasoning';
 
 export const VENDOR = 'kasracloud';
 const SECRET_KEY = 'kasracloud.apiKey';
@@ -16,6 +16,7 @@ function config() {
 		visionModels: c.get<string[]>('visionModels', []),
 		apiMode: c.get<'auto' | 'chat' | 'responses'>('apiMode', 'auto'),
 		showHiddenModels: c.get<boolean>('showHiddenModels', false),
+		hideFixedEffortModels: c.get<boolean>('hideFixedEffortModels', false),
 		showThinking: c.get<boolean>('showThinking', true),
 		reasoningEffort: c.get<Record<string, string>>('reasoningEffort', {}),
 	};
@@ -112,7 +113,11 @@ export class KasraCloudChatProvider implements vscode.LanguageModelChatProvider,
 
 		try {
 			const raw = await this.fetchModels(apiKey, token);
-			const usable = raw.filter(m => isChatModel(m, config().showHiddenModels));
+			const cfg = config();
+			let usable = raw.filter(m => isChatModel(m, cfg.showHiddenModels));
+			if (cfg.hideFixedEffortModels) {
+				usable = withoutFixedEffortDuplicates(usable);
+			}
 			this.responsesModels.clear();
 			this.effortModels.clear();
 			for (const m of usable) {

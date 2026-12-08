@@ -44,6 +44,29 @@ export function effortTiers(m: OpenAIModel): string[] | undefined {
 	return valid.length >= 2 ? valid : undefined;
 }
 
+/**
+ * Drops fixed-effort variants (`codex/gpt-6.2-sol-high`) whose base model (`codex/gpt-6.2-sol`) is
+ * also in `models` and offers that effort in its Thinking Effort option. Variants without such a base
+ * are kept, so no model becomes unreachable.
+ */
+export function withoutFixedEffortDuplicates(models: OpenAIModel[]): OpenAIModel[] {
+	const tiersById = new Map<string, string[]>();
+	for (const m of models) {
+		const tiers = effortTiers(m);
+		if (tiers) {
+			tiersById.set(m.id, tiers);
+		}
+	}
+	return models.filter(m => {
+		const match = FIXED_EFFORT_SUFFIX.exec(m.id);
+		if (!match) {
+			return true;
+		}
+		const baseTiers = tiersById.get(m.id.slice(0, match.index));
+		return !baseTiers?.includes(match[1]);
+	});
+}
+
 export function defaultEffort(tiers: string[]): string {
 	return tiers.includes('medium') ? 'medium' : tiers[Math.floor((tiers.length - 1) / 2)];
 }

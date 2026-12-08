@@ -2,7 +2,7 @@
   "name": "kasracloud-copilot-provider",
   "displayName": "KasraCloud Provider for Copilot",
   "description": "Use KasraCloud (OpenAI-compatible) models in GitHub Copilot Chat.",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "publisher": "kasracloud",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -123,6 +123,11 @@
           "type": "boolean",
           "default": false,
           "description": "Also list models the gateway marks with visibility \"hide\"."
+        },
+        "kasracloud.hideFixedEffortModels": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Hide fixed-effort variants such as `codex/gpt-6.2-sol-high` when their base model (`codex/gpt-6.2-sol`) is listed and offers that effort in its **Thinking Effort** option."
         },
         "kasracloud.showThinking": {
           "type": "boolean",
