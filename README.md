@@ -5,7 +5,7 @@ using the OpenAI-compatible API at `https://code.kasracloud.ir/v1`.
 
 ## Setup
 
-1. Install the extension (`code --install-extension kasracloud-copilot-provider-0.2.3.vsix`).
+1. Download the `.vsix` from [GitHub Releases](https://github.com/naserdehghan/kasracode-copilot-provider/releases) and install it with `code --install-extension <file.vsix>`.
 2. Open Copilot Chat → model picker → **Manage Models…** → **KasraCloud**, and enter your API key
    (or run **KasraCloud: Set API Key** from the Command Palette).
 3. Pick the models you want to show in the model picker.
@@ -70,3 +70,14 @@ npm run compile     # or: npm run watch
 # F5 in VS Code → "Run Extension"
 npm run package     # builds the .vsix
 ```
+
+## Releasing
+
+Push a `v` tag matching the `version` in `package.json` from a commit that contains the release workflow. For example, for version `1.0.0`:
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+GitHub Actions builds the VSIX and attaches it to the release for that tag. Versions with a prerelease suffix (such as `1.1.0-rc.1`) are marked as prereleases on GitHub.

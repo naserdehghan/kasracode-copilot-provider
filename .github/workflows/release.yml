@@ -1,0 +1,71 @@
+name: Release VSIX
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Check release version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ "$TAG" != "v$version" ]]; then
+            echo "::error::Tag $TAG must match package.json version (v$version)."
+            exit 1
+          fi
+
+      - run: npm ci
+
+      - name: Package extension
+        id: package
+        run: |
+          asset=$(node -p "const { name, version } = require('./package.json'); name + '-' + version + '.vsix'")
+          asset=${asset/+/-}
+          npm run package -- --out "$asset"
+          test -s "$asset"
+          echo "asset=$asset" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          ASSET: ${{ steps.package.outputs.asset }}
+        run: |
+          prerelease=false
+          if [[ "${TAG%%+*}" == *-* ]]; then
+            prerelease=true
+          fi
+
+          if release=$(gh release view "$TAG" --json assets,isDraft); then
+            asset_state=$(jq -r --arg asset "$ASSET" '.assets[] | select(.name == $asset) | .state' <<< "$release")
+            case "$asset_state" in
+              uploaded) ;;
+              starter) gh release upload "$TAG" "$ASSET" --clobber ;;
+              *) gh release upload "$TAG" "$ASSET" ;;
+            esac
+            if jq -e '.isDraft' <<< "$release" > /dev/null; then
+              gh release edit "$TAG" --verify-tag --draft=false --prerelease="$prerelease"
+            fi
+          else
+            gh release create "$TAG" "$ASSET" --verify-tag --generate-notes --prerelease="$prerelease"
+          fi
