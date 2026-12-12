@@ -1,8 +1,8 @@
 {
   "name": "kasracloud-copilot-provider",
   "displayName": "KasraCloud Provider for Copilot",
-  "description": "Use KasraCloud (OpenAI-compatible) models in GitHub Copilot Chat.",
-  "version": "1.0.0",
+  "description": "Use KasraCloud and KasraYara (OpenAI-compatible) models in GitHub Copilot Chat.",
+  "version": "1.1.0",
   "publisher": "kasracloud",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -22,7 +22,8 @@
     "openai",
     "llm",
     "kasracloud",
-    "byok"
+    "byok",
+    "kasrayara"
   ],
   "activationEvents": [
     "onStartupFinished"
@@ -34,6 +35,15 @@
         "vendor": "kasracloud",
         "displayName": "KasraCloud",
         "managementCommand": "kasracloud.manage",
+        "icon": {
+          "light": "media/kasracloud-light.svg",
+          "dark": "media/kasracloud-dark.svg"
+        }
+      },
+      {
+        "vendor": "kasrayara",
+        "displayName": "KasraYara",
+        "managementCommand": "kasrayara.manage",
         "icon": {
           "light": "media/kasracloud-light.svg",
           "dark": "media/kasracloud-dark.svg"
@@ -74,86 +84,123 @@
         "command": "kasracloud.setThinkingEffort",
         "title": "Set Thinking Effort",
         "category": "KasraCloud"
+      },
+      {
+        "command": "kasrayara.manage",
+        "title": "Manage KasraYara Provider",
+        "category": "KasraYara"
+      },
+      {
+        "command": "kasrayara.setApiKey",
+        "title": "Set API Key",
+        "category": "KasraYara"
+      },
+      {
+        "command": "kasrayara.clearApiKey",
+        "title": "Clear API Key",
+        "category": "KasraYara"
+      },
+      {
+        "command": "kasrayara.refreshModels",
+        "title": "Refresh Models",
+        "category": "KasraYara"
+      },
+      {
+        "command": "kasrayara.setThinkingEffort",
+        "title": "Set Thinking Effort",
+        "category": "KasraYara"
       }
     ],
-    "configuration": {
-      "title": "KasraCloud",
-      "properties": {
-        "kasracloud.baseUrl": {
-          "type": "string",
-          "default": "https://code.kasracloud.ir/v1",
-          "description": "Base URL of the OpenAI-compatible KasraCloud API."
-        },
-        "kasracloud.defaultContextLength": {
-          "type": "number",
-          "default": 128000,
-          "minimum": 1024,
-          "description": "Context window (tokens) assumed for models whose /models entry does not report one."
-        },
-        "kasracloud.defaultMaxOutputTokens": {
-          "type": "number",
-          "default": 16384,
-          "minimum": 256,
-          "description": "Maximum output tokens assumed for models whose /models entry does not report one."
-        },
-        "kasracloud.visionModels": {
-          "type": "array",
-          "items": {
-            "type": "string"
+    "configuration": [
+      {
+        "title": "KasraCloud",
+        "properties": {
+          "kasracloud.baseUrl": {
+            "type": "string",
+            "default": "https://code.kasracloud.ir/v1",
+            "description": "Base URL of the OpenAI-compatible KasraCloud API."
           },
-          "default": [],
-          "description": "Model IDs (or substrings) that accept image input, when the /models entry does not say so."
-        },
-        "kasracloud.apiMode": {
-          "type": "string",
-          "enum": [
-            "auto",
-            "chat",
-            "responses"
-          ],
-          "default": "auto",
-          "enumDescriptions": [
-            "Use the Responses API for models the /models list marks with api_format \"responses\", Chat Completions otherwise.",
-            "Always use /chat/completions.",
-            "Always use /responses."
-          ],
-          "description": "Which OpenAI-compatible endpoint to send chat requests to."
-        },
-        "kasracloud.showHiddenModels": {
-          "type": "boolean",
-          "default": false,
-          "description": "Also list models the gateway marks with visibility \"hide\"."
-        },
-        "kasracloud.hideFixedEffortModels": {
-          "type": "boolean",
-          "default": true,
-          "markdownDescription": "Hide fixed-effort variants such as `codex/gpt-6.2-sol-high` when their base model (`codex/gpt-6.2-sol`) is listed and offers that effort in its **Thinking Effort** option."
-        },
-        "kasracloud.showThinking": {
-          "type": "boolean",
-          "default": true,
-          "description": "Show the model's reasoning (thinking) in Copilot Chat, and ask Responses API models for reasoning summaries."
-        },
-        "kasracloud.reasoningEffort": {
-          "type": "object",
-          "default": {},
-          "additionalProperties": {
+          "kasracloud.defaultContextLength": {
+            "type": "number",
+            "default": 128000,
+            "minimum": 1024,
+            "description": "Context window (tokens) assumed for models whose /models entry does not report one."
+          },
+          "kasracloud.defaultMaxOutputTokens": {
+            "type": "number",
+            "default": 16384,
+            "minimum": 256,
+            "description": "Maximum output tokens assumed for models whose /models entry does not report one."
+          },
+          "kasracloud.visionModels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "description": "Model IDs (or substrings) that accept image input, when the /models entry does not say so."
+          },
+          "kasracloud.apiMode": {
             "type": "string",
             "enum": [
-              "none",
-              "minimal",
-              "low",
-              "medium",
-              "high",
-              "xhigh",
-              "max",
-              "ultra"
-            ]
+              "auto",
+              "chat",
+              "responses"
+            ],
+            "default": "auto",
+            "enumDescriptions": [
+              "Use the Responses API for models the /models list marks with api_format \"responses\", Chat Completions otherwise.",
+              "Always use /chat/completions.",
+              "Always use /responses."
+            ],
+            "description": "Which OpenAI-compatible endpoint to send chat requests to."
           },
-          "markdownDescription": "Fallback thinking effort per model ID (use `\"*\"` for all models), used when the model picker doesn't offer a **Thinking Effort** option. Only applies to models whose `/models` entry lists `capabilities.effort_tiers`. Example: `{ \"codex/gpt-6.1-sol\": \"high\" }`."
+          "kasracloud.showHiddenModels": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also list models the gateway marks with visibility \"hide\"."
+          },
+          "kasracloud.hideFixedEffortModels": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "Hide fixed-effort variants such as `codex/gpt-6.2-sol-high` when their base model (`codex/gpt-6.2-sol`) is listed and offers that effort in its **Thinking Effort** option."
+          },
+          "kasracloud.showThinking": {
+            "type": "boolean",
+            "default": true,
+            "description": "Show the model's reasoning (thinking) in Copilot Chat, and ask Responses API models for reasoning summaries."
+          },
+          "kasracloud.reasoningEffort": {
+            "type": "object",
+            "default": {},
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "none",
+                "minimal",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra"
+              ]
+            },
+            "markdownDescription": "Fallback thinking effort per model ID (use `\"*\"` for all models), used when the model picker doesn't offer a **Thinking Effort** option. Only applies to models whose `/models` entry lists `capabilities.effort_tiers`. Example: `{ \"codex/gpt-6.1-sol\": \"high\" }`."
+          }
+        }
+      },
+      {
+        "title": "KasraYara",
+        "properties": {
+          "kasrayara.baseUrl": {
+            "type": "string",
+            "default": "https://yara.kasracloud.ir/v1",
+            "markdownDescription": "Base URL of the OpenAI-compatible KasraYara API. All other options are shared with KasraCloud (`kasracloud.*`)."
+          }
         }
       }
-    }
+    ]
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",

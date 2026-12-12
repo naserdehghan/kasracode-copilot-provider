@@ -1,13 +1,22 @@
 # KasraCloud Provider for Copilot
 
-Adds **KasraCloud** as a language model provider in GitHub Copilot Chat (VS Code ≥ 1.106),
-using the OpenAI-compatible API at `https://code.kasracloud.ir/v1`.
+Adds two language model providers to GitHub Copilot Chat (VS Code ≥ 1.106), each using an
+OpenAI-compatible API:
+
+| Provider | Base URL | Settings / commands prefix |
+| --- | --- | --- |
+| **KasraCloud** | `https://code.kasracloud.ir/v1` | `kasracloud.` |
+| **KasraYara** | `https://yara.kasracloud.ir/v1` | `kasrayara.` |
+
+Both work the same way. Each has its own API key, base URL, commands and log channel. All other
+settings (`kasracloud.*`) apply to both.
 
 ## Setup
 
 1. Download the `.vsix` from [GitHub Releases](https://github.com/naserdehghan/kasracode-copilot-provider/releases) and install it with `code --install-extension <file.vsix>`.
-2. Open Copilot Chat → model picker → **Manage Models…** → **KasraCloud**, and enter your API key
-   (or run **KasraCloud: Set API Key** from the Command Palette).
+2. Open Copilot Chat → model picker → **Manage Models…** → **KasraCloud** or **KasraYara**, and enter
+   that provider's API key (or run **KasraCloud: Set API Key** / **KasraYara: Set API Key** from the
+   Command Palette).
 3. Pick the models you want to show in the model picker.
 
 The key is stored in VS Code Secret Storage and sent as `Authorization: Bearer <key>`.
@@ -43,10 +52,11 @@ The model's reasoning streams into Copilot Chat's collapsible *Thinking* section
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `kasracloud.baseUrl` | `https://code.kasracloud.ir/v1` | API base URL |
+| `kasracloud.baseUrl` | `https://code.kasracloud.ir/v1` | KasraCloud API base URL |
+| `kasrayara.baseUrl` | `https://yara.kasracloud.ir/v1` | KasraYara API base URL |
 | `kasracloud.apiMode` | `auto` | `auto`, `chat` (always `/chat/completions`) or `responses` (always `/responses`) |
 | `kasracloud.showHiddenModels` | `false` | List models marked `visibility: "hide"` too |
-| `kasracloud.hideFixedEffortModels` | `false` | Hide fixed-effort variants (`…-high`) whose base model offers that effort in its Thinking Effort option |
+| `kasracloud.hideFixedEffortModels` | `true` | Hide fixed-effort variants (`…-high`) whose base model offers that effort in its Thinking Effort option |
 | `kasracloud.defaultContextLength` | `128000` | Used when a model reports no context length |
 | `kasracloud.defaultMaxOutputTokens` | `16384` | Used when a model reports no max output |
 | `kasracloud.visionModels` | `[]` | Extra model IDs/substrings to treat as image-capable |
@@ -55,12 +65,15 @@ The model's reasoning streams into Copilot Chat's collapsible *Thinking* section
 
 ## Commands
 
+Each provider has the same set, under its own category (shown here for KasraCloud; KasraYara's are
+**KasraYara: …**):
+
 - **KasraCloud: Manage KasraCloud Provider**
 - **KasraCloud: Set API Key** / **Clear API Key**
 - **KasraCloud: Set Thinking Effort**
 - **KasraCloud: Refresh Models**
 
-Logs: *Output* panel → **KasraCloud**.
+Logs: *Output* panel → **KasraCloud** or **KasraYara**.
 
 ## Development
 

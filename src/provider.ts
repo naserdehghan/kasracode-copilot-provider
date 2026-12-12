@@ -3,14 +3,29 @@ import { convertMessages, convertTools, OpenAIModel, streamChatCompletion } from
 import { convertMessagesToResponses, convertToolsToResponses, streamResponses } from './responses';
 import { EFFORT_KEY, defaultEffort, effortConfigurationSchema, effortTiers, withoutFixedEffortDuplicates } from './reasoning';
 
-export const VENDOR = 'kasracloud';
-const SECRET_KEY = 'kasracloud.apiKey';
+/** One OpenAI-compatible gateway, shown as its own vendor in Copilot's model picker. */
+export interface ProviderDef {
+	/** Vendor id (matches `languageModelChatProviders` in package.json); also the prefix of its commands, `baseUrl` setting and secret. */
+	readonly vendor: string;
+	/** Display name, e.g. "KasraCloud". */
+	readonly name: string;
+	readonly defaultBaseUrl: string;
+}
+
+export const PROVIDERS: readonly ProviderDef[] = [
+	{ vendor: 'kasracloud', name: 'KasraCloud', defaultBaseUrl: 'https://code.kasracloud.ir/v1' },
+	{ vendor: 'kasrayara', name: 'KasraYara', defaultBaseUrl: 'https://yara.kasracloud.ir/v1' },
+];
+
+/** Section holding the settings every provider shares (everything except `baseUrl`). */
+export const SHARED_SECTION = 'kasracloud';
 const MODELS_CACHE_TTL_MS = 5 * 60 * 1000;
 
-function config() {
-	const c = vscode.workspace.getConfiguration('kasracloud');
+function config(def: ProviderDef) {
+	const c = vscode.workspace.getConfiguration(SHARED_SECTION);
+	const baseUrl = vscode.workspace.getConfiguration(def.vendor).get<string>('baseUrl') || def.defaultBaseUrl;
 	return {
-		baseUrl: (c.get<string>('baseUrl') || 'https://code.kasracloud.ir/v1').replace(/\/+$/, ''),
+		baseUrl: baseUrl.replace(/\/+$/, ''),
 		defaultContextLength: c.get<number>('defaultContextLength', 128000),
 		defaultMaxOutputTokens: c.get<number>('defaultMaxOutputTokens', 16384),
 		visionModels: c.get<string[]>('visionModels', []),
@@ -32,19 +47,22 @@ export class KasraCloudChatProvider implements vscode.LanguageModelChatProvider,
 	/** Model id -> selectable reasoning effort tiers. */
 	private readonly effortModels = new Map<string, string[]>();
 	private readonly disposables: vscode.Disposable[] = [this._onDidChange];
+	private readonly secretKey: string;
 
 	constructor(
+		readonly def: ProviderDef,
 		private readonly secrets: vscode.SecretStorage,
-		private readonly log: vscode.LogOutputChannel,
+		readonly log: vscode.LogOutputChannel,
 	) {
+		this.secretKey = `${def.vendor}.apiKey`;
 		this.disposables.push(
 			secrets.onDidChange(e => {
-				if (e.key === SECRET_KEY) {
+				if (e.key === this.secretKey) {
 					this.refresh();
 				}
 			}),
 			vscode.workspace.onDidChangeConfiguration(e => {
-				if (e.affectsConfiguration('kasracloud')) {
+				if (e.affectsConfiguration(SHARED_SECTION) || e.affectsConfiguration(`${def.vendor}.baseUrl`)) {
 					this.refresh();
 				}
 			}),
@@ -64,14 +82,14 @@ export class KasraCloudChatProvider implements vscode.LanguageModelChatProvider,
 	// ---------- API key management ----------
 
 	getApiKey(): Thenable<string | undefined> {
-		return this.secrets.get(SECRET_KEY);
+		return this.secrets.get(this.secretKey);
 	}
 
 	async promptForApiKey(): Promise<string | undefined> {
 		const existing = await this.getApiKey();
 		const value = await vscode.window.showInputBox({
-			title: 'KasraCloud API Key',
-			prompt: 'Enter your KasraCloud API key. It is stored in VS Code secret storage.',
+			title: `${this.def.name} API Key`,
+			prompt: `Enter your ${this.def.name} API key. It is stored in VS Code secret storage.`,
 			placeHolder: existing ? 'A key is already set. Enter a new one to replace it.' : 'sk-...',
 			password: true,
 			ignoreFocusOut: true,
@@ -83,14 +101,14 @@ export class KasraCloudChatProvider implements vscode.LanguageModelChatProvider,
 		if (!key) {
 			return existing;
 		}
-		await this.secrets.store(SECRET_KEY, key);
-		vscode.window.showInformationMessage('KasraCloud API key saved.');
+		await this.secrets.store(this.secretKey, key);
+		vscode.window.showInformationMessage(`${this.def.name} API key saved.`);
 		return key;
 	}
 
 	async clearApiKey(): Promise<void> {
-		await this.secrets.delete(SECRET_KEY);
-		vscode.window.showInformationMessage('KasraCloud API key cleared.');
+		await this.secrets.delete(this.secretKey);
+		vscode.window.showInformationMessage(`${this.def.name} API key cleared.`);
 	}
 
 	// ---------- LanguageModelChatProvider ----------
@@ -113,7 +131,7 @@ export class KasraCloudChatProvider implements vscode.LanguageModelChatProvider,
 
 		try {
 			const raw = await this.fetchModels(apiKey, token);
-			const cfg = config();
+			const cfg = config(this.def);
 			let usable = raw.filter(m => isChatModel(m, cfg.showHiddenModels));
 			if (cfg.hideFixedEffortModels) {
 				usable = withoutFixedEffortDuplicates(usable);
@@ -137,7 +155,7 @@ export class KasraCloudChatProvider implements vscode.LanguageModelChatProvider,
 			const msg = err instanceof Error ? err.message : String(err);
 			this.log.error(`Failed to load models: ${msg}`);
 			if (!options.silent) {
-				vscode.window.showErrorMessage(`KasraCloud: failed to load models. ${msg}`);
+				vscode.window.showErrorMessage(`${this.def.name}: failed to load models. ${msg}`);
 			}
 			return this.modelsCache?.models ?? [];
 		}
@@ -152,10 +170,10 @@ export class KasraCloudChatProvider implements vscode.LanguageModelChatProvider,
 	): Promise<void> {
 		const apiKey = await this.getApiKey();
 		if (!apiKey) {
-			throw new Error('KasraCloud API key is not set. Run "KasraCloud: Set API Key".');
+			throw new Error(`${this.def.name} API key is not set. Run "${this.def.name}: Set API Key".`);
 		}
 
-		const cfg = config();
+		const cfg = config(this.def);
 		const mode = cfg.apiMode;
 		const effort = this.resolveEffort(model.id, options);
 		const useResponses = mode === 'responses' || (mode === 'auto' && this.responsesModels.has(model.id));
@@ -212,7 +230,7 @@ export class KasraCloudChatProvider implements vscode.LanguageModelChatProvider,
 		const controller = new AbortController();
 		const sub = token.onCancellationRequested(() => controller.abort());
 		try {
-			const res = await fetch(`${config().baseUrl}${path}`, {
+			const res = await fetch(`${cfg.baseUrl}${path}`, {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
@@ -223,10 +241,10 @@ export class KasraCloudChatProvider implements vscode.LanguageModelChatProvider,
 				signal: controller.signal,
 			});
 			if (!res.ok) {
-				throw new Error(await describeHttpError(res));
+				throw new Error(await describeHttpError(res, this.def.name));
 			}
 			if (!res.body) {
-				throw new Error('KasraCloud returned an empty response body.');
+				throw new Error(`${this.def.name} returned an empty response body.`);
 			}
 			if (useResponses) {
 				await streamResponses(res.body, progress, token, cfg.showThinking);
@@ -255,7 +273,8 @@ export class KasraCloudChatProvider implements vscode.LanguageModelChatProvider,
 			return undefined;
 		}
 		const fromPicker = (options as { modelConfiguration?: Record<string, unknown> }).modelConfiguration?.[EFFORT_KEY];
-		const fromSettings = config().reasoningEffort[modelId] ?? config().reasoningEffort['*'];
+		const { reasoningEffort } = config(this.def);
+		const fromSettings = reasoningEffort[modelId] ?? reasoningEffort['*'];
 		for (const candidate of [fromPicker, fromSettings]) {
 			if (typeof candidate === 'string' && tiers.includes(candidate)) {
 				return candidate;
@@ -302,12 +321,12 @@ export class KasraCloudChatProvider implements vscode.LanguageModelChatProvider,
 		const controller = new AbortController();
 		const sub = token.onCancellationRequested(() => controller.abort());
 		try {
-			const res = await fetch(`${config().baseUrl}/models`, {
+			const res = await fetch(`${config(this.def).baseUrl}/models`, {
 				headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
 				signal: controller.signal,
 			});
 			if (!res.ok) {
-				throw new Error(await describeHttpError(res));
+				throw new Error(await describeHttpError(res, this.def.name));
 			}
 			const json = (await res.json()) as { data?: OpenAIModel[] } | OpenAIModel[];
 			const list = Array.isArray(json) ? json : json.data ?? [];
@@ -318,7 +337,7 @@ export class KasraCloudChatProvider implements vscode.LanguageModelChatProvider,
 	}
 
 	private toChatInformation(m: OpenAIModel): vscode.LanguageModelChatInformation {
-		const cfg = config();
+		const cfg = config(this.def);
 		const tiers = effortTiers(m);
 		const context =
 			m.context_length ??
@@ -337,8 +356,8 @@ export class KasraCloudChatProvider implements vscode.LanguageModelChatProvider,
 			name: m.name || m.id,
 			family: m.family || m.root || m.id,
 			version: m.root || m.id,
-			detail: m.owned_by ? `KasraCloud · ${m.owned_by}` : 'KasraCloud',
-			tooltip: m.description ? `${m.id}\n\n${m.description}` : `${m.id} via KasraCloud`,
+			detail: m.owned_by ? `${this.def.name} · ${m.owned_by}` : this.def.name,
+			tooltip: m.description ? `${m.id}\n\n${m.description}` : `${m.id} via ${this.def.name}`,
 			maxInputTokens: maxInput,
 			maxOutputTokens: maxOutput,
 			capabilities: {
@@ -435,7 +454,7 @@ function supportsImages(m: OpenAIModel, visionOverrides: string[]): boolean {
 	return modalities.includes('image');
 }
 
-async function describeHttpError(res: Response): Promise<string> {
+async function describeHttpError(res: Response, providerName: string): Promise<string> {
 	let detail = '';
 	try {
 		const text = await res.text();
@@ -448,6 +467,6 @@ async function describeHttpError(res: Response): Promise<string> {
 	} catch {
 		/* ignore */
 	}
-	const hint = res.status === 401 || res.status === 403 ? ' Check your API key ("KasraCloud: Set API Key").' : '';
+	const hint = res.status === 401 || res.status === 403 ? ` Check your API key ("${providerName}: Set API Key").` : '';
 	return `HTTP ${res.status}${detail ? `: ${detail.slice(0, 500)}` : ''}.${hint}`;
 }
